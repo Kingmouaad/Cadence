@@ -17,7 +17,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const theme = (await cookies()).get("cadence-theme")?.value === "light" ? "light" : "dark";
   return (
     <html lang="en" data-theme={theme} className={inter.variable}>
-      <body>{children}</body>
+      <body>
+        <noscript><p className="bg-amber-soft px-4 py-2 text-center text-[13px] text-amber">Cadence needs JavaScript. Please turn it on and reload.</p></noscript>
+        {children}
+      </body>
     </html>
   );
 }

@@ -21,7 +21,7 @@ export function CohortGrid({ cohorts }: { cohorts: Cohort[] }) {
               {cohort.cells.map((percent, week) => (
                 <td
                   key={week}
-                  className={`h-[34px] rounded-lg text-center text-xs font-semibold ${percent > 60 ? "text-white" : "text-fg"}`}
+                  className={`h-[34px] rounded-lg text-center text-xs font-semibold ${percent > 60 ? "text-white light:text-fg" : "text-fg"}`}
                   style={{ background: `color-mix(in oklab, var(--accent) ${Math.round(percent * 0.82)}%, var(--track))` }}
                 >
                   {percent}%

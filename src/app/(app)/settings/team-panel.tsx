@@ -28,7 +28,7 @@ export function TeamPanel({ members, invitations, canManage }: TeamPanelProps) {
   return (
     <Card className="">
       <CardBar>
-        <h2 className="mr-auto text-[15px] font-semibold tracking-[-.01em]">Members<span className="ml-2 font-medium text-fg-3">{members.length + invitations.length}</span></h2>
+        <h2 className="text-[15px] font-semibold tracking-[-.01em]">Members<span className="ml-2 font-medium text-fg-3">{members.length + invitations.length}</span></h2>
         {canManage && <InviteForm />}
       </CardBar>
       <div className="px-[18px] empty:hidden"><FormError>{error}</FormError></div>
@@ -40,7 +40,7 @@ export function TeamPanel({ members, invitations, canManage }: TeamPanelProps) {
               <Td><Person name={member.name} email={member.email} image={member.image} /></Td>
               <Td>
                 {member.canEdit ? (
-                  <select aria-label={`Role of ${member.name}`} className={`${INPUT} w-auto py-1.5 text-[13px]`} value={member.role} disabled={pending} onChange={(event) => { const role = event.target.value; run(() => setRole(member.id, role)); }}>{roleOptions}</select>
+                  <select aria-label={`Role of ${member.name}`} className={`${INPUT} w-auto! py-1.5 text-[13px]`} value={member.role} disabled={pending} onChange={(event) => { const role = event.target.value; run(() => setRole(member.id, role)); }}>{roleOptions}</select>
                 ) : <RoleBadge role={member.role} />}
               </Td>
               <Td><StatusDot status="ACTIVE" /></Td>
@@ -92,9 +92,9 @@ function InviteForm() {
 
   return (
     <>
-      <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2">
-        <input name="email" type="email" required aria-label="Email to invite" placeholder="teammate@company.com" className={`${INPUT} w-auto min-w-40 flex-1 text-[13px]`} />
-        <select name="role" aria-label="Role for the new member" defaultValue="MEMBER" className={`${INPUT} w-auto text-[13px]`}>{roleOptions}</select>
+      <form onSubmit={onSubmit} className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:justify-end">
+        <input name="email" type="email" required aria-label="Email to invite" placeholder="teammate@company.com" className={`${INPUT} w-auto! min-w-40 flex-1 text-[13px] sm:max-w-60`} />
+        <select name="role" aria-label="Role for the new member" defaultValue="MEMBER" className={`${INPUT} w-auto! text-[13px]`}>{roleOptions}</select>
         <Button type="submit" variant="primary" disabled={pending}>{pending ? "Inviting…" : "Invite member"}</Button>
         <FormError>{error}</FormError>
       </form>
