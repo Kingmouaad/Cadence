@@ -1,0 +1,333 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────── Auth (table shapes required by Better Auth) ─────────────
+
+model User {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  /// Profile photo as a small data URL (resized in the browser, checked on the server).
+  image         String?
+  company       String   @default("")
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  /// The workspace this person is looking at. Never trusted alone: membership is always checked too.
+  activeWorkspaceId String?
+  activeWorkspace   Workspace? @relation("ActiveWorkspace", fields: [activeWorkspaceId], references: [id], onDelete: SetNull)
+
+  sessions               Session[]
+  accounts               Account[]
+  memberships            Membership[]
+  notificationPreference NotificationPreference?
+
+  @@index([activeWorkspaceId])
+}
+
+model Session {
+  id        String   @id
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  /// Password hash (scrypt), for the email + password provider.
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+// ───────────── Workspace (the tenant) ─────────────
+
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+
+model Workspace {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String   @unique
+  timezone     String   @default("America/New_York")
+  /// What the workspace itself pays for Cadence (demo billing).
+  plan         Plan     @default(FREE)
+  /// True while the analytics tables hold generated sample data.
+  isSampleData Boolean  @default(false)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  activeUsers   User[]         @relation("ActiveWorkspace")
+  memberships   Membership[]
+  invitations   Invitation[]
+  apiKeys       ApiKey[]
+  notifications Notification[]
+  invoices      Invoice[]
+  customers     Customer[]
+  subscriptions Subscription[]
+  transactions  Transaction[]
+  activities    Activity[]
+  visits        Visit[]
+  pageViews     PageView[]
+}
+
+model Membership {
+  id                  String   @id @default(uuid())
+  workspaceId         String
+  workspace           Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId              String
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role                Role
+  notificationsReadAt DateTime @default(now()) @db.Timestamptz(3)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model Invitation {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email       String
+  role        Role
+  /// SHA-256 of the one-time link token. The token itself is never stored.
+  tokenHash   String    @unique
+  expiresAt   DateTime  @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([workspaceId, email])
+}
+
+model ApiKey {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  /// Safe to show, e.g. "cad_live_a1b2••••8x9k".
+  display     String
+  /// SHA-256 of the full key. The key itself is never stored.
+  hash        String    @unique
+  lastUsedAt  DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, createdAt])
+}
+
+enum Tone {
+  GOOD
+  INFO
+  BAD
+}
+
+model Notification {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  title       String
+  tone        Tone      @default(INFO)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([workspaceId, createdAt])
+}
+
+model NotificationPreference {
+  userId         String  @id
+  user           User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productUpdates Boolean @default(true)
+  weeklyReport   Boolean @default(true)
+  mentions       Boolean @default(true)
+  comments       Boolean @default(false)
+  security       Boolean @default(true)
+  marketing      Boolean @default(false)
+}
+
+/// Demo invoices for the workspace's own Cadence subscription. No real billing.
+model Invoice {
+  id          String        @id @default(uuid())
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  number      String
+  amountCents Int
+  status      PaymentStatus
+  issuedAt    DateTime      @db.Timestamptz(3)
+
+  @@unique([workspaceId, number])
+}
+
+// ───────────── Product analytics (all scoped by workspaceId) ─────────────
+
+// Declaration order is the sort order in Postgres.
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum CustomerStatus {
+  ACTIVE
+  TRIALING
+  INVITED
+  SUSPENDED
+}
+
+/// An end user of the workspace's product: the rows on the "Users" screen.
+model Customer {
+  id          String         @id @default(uuid())
+  workspaceId String
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  email       String
+  plan        Plan           @default(FREE)
+  status      CustomerStatus @default(ACTIVE)
+  signedUpAt  DateTime       @db.Timestamptz(3)
+  activatedAt DateTime?      @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+  transactions  Transaction[]
+  activities    Activity[]
+  visits        Visit[]
+
+  @@unique([workspaceId, email])
+  @@index([workspaceId, signedUpAt])
+}
+
+enum SubscriptionItem {
+  PRO
+  ENTERPRISE
+  ADDON
+}
+
+/// One row per paid item over a period of time. MRR on a day = sum of rows open on that day.
+model Subscription {
+  id          String           @id @default(uuid())
+  workspaceId String
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  customerId  String
+  customer    Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  item        SubscriptionItem
+  amountCents Int
+  startedAt   DateTime         @db.Timestamptz(3)
+  endedAt     DateTime?        @db.Timestamptz(3)
+
+  @@index([workspaceId, startedAt])
+  @@index([customerId])
+}
+
+enum PaymentStatus {
+  PAID
+  REFUNDED
+  FAILED
+}
+
+model Transaction {
+  id          String           @id @default(uuid())
+  workspaceId String
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  customerId  String
+  customer    Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  item        SubscriptionItem
+  amountCents Int
+  status      PaymentStatus
+  createdAt   DateTime         @db.Timestamptz(3)
+
+  @@index([workspaceId, createdAt])
+  @@index([customerId, createdAt])
+}
+
+/// Timeline entries on the user detail screen.
+model Activity {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  customerId  String
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  title       String
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([customerId, createdAt])
+  @@index([workspaceId])
+}
+
+enum Device {
+  DESKTOP
+  MOBILE
+  TABLET
+}
+
+/// One session on the tracked product. Named Visit so it cannot be confused with an auth Session.
+model Visit {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  /// Anonymous browser id. Known people also have customerId.
+  visitorId   String
+  customerId  String?
+  customer    Customer? @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  startedAt   DateTime  @db.Timestamptz(3)
+  durationSec Int
+  /// Stored so "bounce" (one page only) does not need to count page views again.
+  pageCount   Int
+  device      Device
+  browser     String
+  country     String
+
+  pageViews PageView[]
+
+  @@index([workspaceId, startedAt])
+  @@index([customerId, startedAt])
+}
+
+model PageView {
+  id          String    @id @default(uuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  visitId     String
+  visit       Visit     @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  path        String
+  viewedAt    DateTime  @db.Timestamptz(3)
+  durationSec Int
+
+  @@index([workspaceId, viewedAt])
+  @@index([visitId])
+}
