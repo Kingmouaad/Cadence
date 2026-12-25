@@ -17,3 +17,5 @@ export const BOTTOM_NAV: NavItem[] = [
 ];
 
 export const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
+
+export const usesRange = (pathname: string) => MAIN_NAV.some((item) => item.usesRange && isActive(pathname, item.href));

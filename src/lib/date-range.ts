@@ -124,12 +124,15 @@ export function rangeQuery(params: RangeParams): string {
   return `?${query}`;
 }
 
+/** One day of a chart. */
+export type DayValue = { day: string; label: string; value: number };
+
 /** Adds the days a GROUP BY leaves out, so a quiet day is drawn as zero instead of being skipped. */
-export function fillDays(from: string, days: number, rows: { day: string; value: number }[]) {
+export function fillDays(from: string, days: number, rows: { day: string; value: number }[]): DayValue[] {
   const byDay = new Map(rows.map((row) => [row.day, row.value]));
   return Array.from({ length: days }, (_, i) => {
     const day = addDays(from, i);
-    return { label: shortDay(day), value: byDay.get(day) ?? 0 };
+    return { day, label: shortDay(day), value: byDay.get(day) ?? 0 };
   });
 }
 

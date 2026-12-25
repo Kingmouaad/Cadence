@@ -32,9 +32,9 @@ export function ApiKeysPanel({ keys, canManage }: { keys: Key[]; canManage: bool
               <Tr key={key.id}>
                 <Td className="font-medium">{key.name}</Td>
                 <Td><code className="rounded-md border border-line bg-card-2 px-2 py-[3px] font-mono text-xs text-fg-2">{key.display}</code></Td>
-                <Td muted>{key.created}</Td>
-                <Td muted>{key.lastUsed}</Td>
-                <Td className="text-right">{canManage && <Button variant="ghostDanger" onClick={() => setRevoking(key)}>Revoke</Button>}</Td>
+                <Td muted label="Created">{key.created}</Td>
+                <Td muted label="Last used">{key.lastUsed}</Td>
+                <Td className="text-right">{canManage && <Button variant="ghostDanger" aria-label={`Revoke ${key.name}`} onClick={() => setRevoking(key)}>Revoke</Button>}</Td>
               </Tr>
             ))}
           </tbody>

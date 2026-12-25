@@ -15,7 +15,7 @@ import { pageRange, type SearchParams } from "@/server/page-range";
 export const metadata: Metadata = { title: "Analytics" };
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: SearchParams }) {
-  const { scope, range } = await pageRange(searchParams);
+  const { scope, range, today } = await pageRange(searchParams);
   const { sessions, funnel, devices, browsers, countries, cohorts } = await getTraffic(scope, range);
   const visited = funnel[0].value;
   const deviceShares = shares(devices.map((d) => d.value));
@@ -24,7 +24,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Se
     <>
       <PageHeader title="Analytics" subtitle="Traffic, conversion, and retention" />
       <Reveal className="flex flex-col gap-4">
-        <TrendCard title="Sessions" hint={range.label} total={sessions.total} delta={sessions.delta} series={sessions.series} />
+        <TrendCard title="Sessions" hint={range.label} total={sessions.total} delta={sessions.delta} series={sessions.series} openEnded={range.to === today} />
         <div className="grid gap-4 lap:grid-cols-[1.2fr_1fr]">
           <Card>
             <CardTitle title="Conversion funnel" hint="Visitors in this period, and how far they have come" />

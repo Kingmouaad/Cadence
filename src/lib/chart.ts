@@ -12,9 +12,11 @@ export function smoothPath(points: Point[]): string {
     const from = points[i];
     const to = points[i + 1];
     const after = points[i + 2] ?? to;
+    // Kept between its two points, so the curve never bulges past a real value (or below zero).
+    const inside = (y: number) => Math.min(Math.max(from.y, to.y), Math.max(Math.min(from.y, to.y), y));
     const numbers = [
-      from.x + (to.x - before.x) / 6, from.y + (to.y - before.y) / 6,
-      to.x - (after.x - from.x) / 6, to.y - (after.y - from.y) / 6,
+      from.x + (to.x - before.x) / 6, inside(from.y + (to.y - before.y) / 6),
+      to.x - (after.x - from.x) / 6, inside(to.y - (after.y - from.y) / 6),
       to.x, to.y,
     ];
     path.push(`C ${numbers.map((n) => n.toFixed(2)).join(" ")}`);
@@ -53,21 +55,37 @@ export function tickIndexes(length: number, maxTicks: number): number[] {
   return [...new Set(Array.from({ length: count }, (_, i) => Math.round((i / (count - 1)) * (length - 1))))];
 }
 
-/** Full area chart: line, area, grid lines and x labels. */
-export function areaChart(series: ChartPoint[], box: Box) {
+/** Round axis values from zero up to at least `max`: 13 -> 0, 5, 10, 15. `minStep` stops "2.5 people". */
+export function niceTicks(max: number, minStep = 1): number[] {
+  const rough = Math.max(max / 3, minStep);
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = Math.max(minStep, [1, 2, 5, 10].map((n) => n * power).find((n) => n >= rough) ?? rough);
+  return Array.from({ length: Math.max(1, Math.ceil(max / step)) + 1 }, (_, i) => i * step);
+}
+
+type AreaOptions = {
+  minStep?: number;
+  /** The last point is not finished yet: it is joined with `tail` instead of the solid line. */
+  openEnded?: boolean;
+};
+
+/** Full area chart: line, area, grid lines with values, and x labels. The y axis always starts at zero. */
+export function areaChart(series: ChartPoint[], box: Box, { minStep, openEnded = false }: AreaOptions = {}) {
   const values = series.map((d) => d.value);
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const spread = high - low || 1;
-  const points = place(values, Math.max(0, low - spread * 0.4), high + spread * 0.22, box);
-  const line = smoothPath(points);
+  const yTicks = niceTicks(Math.max(...values), minStep);
+  const top = yTicks[yTicks.length - 1];
+  const points = place(values, 0, top, box);
+  const open = openEnded && points.length > 1;
+  const solid = open ? points.slice(0, -1) : points;
+  const line = smoothPath(solid);
   const baseY = box.height - box.padBottom;
   return {
     points,
     line,
-    area: closeArea(line, points, baseY),
+    tail: open ? smoothPath(points.slice(-2)) : "",
+    area: closeArea(line, solid, baseY),
     baseY,
-    gridYs: [0, 1, 2, 3].map((k) => box.padTop + (k / 3) * (baseY - box.padTop)),
+    grid: yTicks.map((value) => ({ value, y: baseY - (value / top) * (baseY - box.padTop) })),
     ticks: tickIndexes(series.length, box.width < 480 ? 4 : series.length <= 8 ? 8 : 6)
       .map((i) => ({ x: points[i].x, label: series[i].label })),
   };

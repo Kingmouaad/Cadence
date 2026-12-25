@@ -5,10 +5,10 @@ import type { ChartPoint } from "@/lib/chart";
 import type { Delta } from "@/lib/metrics";
 import { LineChart } from "./line-chart";
 
-type TrendCardProps = { title: string; hint: string; total: number; delta: Delta; series: ChartPoint[]; money?: boolean };
+type TrendCardProps = { title: string; hint: string; total: number; delta: Delta; series: ChartPoint[]; money?: boolean; openEnded?: boolean };
 
-/** Title, total, change and an area chart: used for signups, sessions and MRR. */
-export function TrendCard({ title, hint, total, delta, series, money = false }: TrendCardProps) {
+/** Title, total, change and an area chart: used for sessions and MRR. */
+export function TrendCard({ title, hint, total, delta, series, money = false, openEnded }: TrendCardProps) {
   return (
     <Card className="px-5 pt-5 pb-3.5 sm:px-[22px]">
       <div className="flex items-start justify-between gap-4">
@@ -18,7 +18,7 @@ export function TrendCard({ title, hint, total, delta, series, money = false }: 
           <DeltaPill delta={delta} />
         </div>
       </div>
-      <LineChart label={title} series={series} money={money} />
+      <LineChart label={title} series={series} money={money} openEnded={openEnded} />
     </Card>
   );
 }

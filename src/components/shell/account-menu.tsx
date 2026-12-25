@@ -59,6 +59,7 @@ export function AccountMenu({ name, email, image, workspaces, activeWorkspaceId 
           })}
         </div>
       )}
+      <Link href="/welcome" className={ITEM} onClick={close}><Icon name="plus" size={15} />New workspace</Link>
       <Link href="/profile" className={ITEM} onClick={close}><Icon name="profile" size={15} />Profile</Link>
       <Link href="/settings" className={ITEM} onClick={close}><Icon name="settings" size={15} />Settings</Link>
       <div className="mx-1 my-1.5 h-px bg-line" />

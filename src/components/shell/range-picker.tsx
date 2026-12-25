@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { INPUT } from "@/components/ui/field";
 import { Popover } from "@/components/ui/popover";
 import { addDays, MAX_LOOKBACK_DAYS, RANGE_KEYS, type RangeParams, rangeParams, rangeQuery } from "@/lib/date-range";
-import { isActive, MAIN_NAV } from "./navigation";
+import { usesRange } from "./navigation";
 
 const LABELS = { "7d": "7D", "30d": "30D", "90d": "90D", custom: "Custom" } as const;
 
@@ -18,7 +18,7 @@ export function RangePicker({ today }: { today: string }) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  if (!MAIN_NAV.some((item) => item.usesRange && isActive(pathname, item.href))) return null;
+  if (!usesRange(pathname)) return null;
 
   const current = RANGE_KEYS.find((key) => key === params.range) ?? "30d";
   const go = (next: RangeParams) => {

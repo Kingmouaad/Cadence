@@ -25,11 +25,12 @@ This README is also a lesson. It shows how the project is organised, why it is o
 
 | Screen | What you can do |
 | --- | --- |
-| Overview | See total users, MRR, signups and active users, each compared with the previous period |
+| Overview | See the rhythm of your signups (tempo, strongest weekday, what changed, in plain words), then total users, MRR, signups and active users, each compared with an earlier period |
 | Analytics | Sessions, conversion funnel, devices, browsers, weekly retention, countries |
 | Users | Search, filter, sort, page through, select, export to CSV, open one person, edit them |
 | Revenue | MRR, ARR, churn, lifetime value, MRR by plan, recent payments |
 | Pages | Views, unique visitors, average time and bounce rate for each page |
+| Anywhere | Press Ctrl+K (⌘K on a Mac) to jump to a screen, change the period or find a user |
 | Profile | Change your name, email, company and photo |
 | Settings | Workspace, team and roles, billing, notification choices, API keys, transfer, delete |
 
@@ -214,7 +215,7 @@ Cadence/
    │  │  ├─ profile/
    │  │  └─ settings/        One panel per tab, and their actions
    │  ├─ invite/[token]/     Accept an invitation
-   │  ├─ welcome/            For people who have no workspace left
+   │  ├─ welcome/            Create another workspace, or a first one
    │  └─ api/                Better Auth, and the public v1 endpoint
    ├─ components/            UI used by more than one screen
    │  ├─ ui/                 Buttons, cards, dialogs. Know nothing about analytics
@@ -364,10 +365,12 @@ flowchart TD
     Query --> DB[("Postgres")]
     Page --> Reveal["Reveal<br/>client: GSAP entrance"]
     Reveal --> Kpi["KpiCard<br/>shared"]
-    Reveal --> Trend["TrendCard<br/>shared"]
+    Reveal --> Rhythm["RhythmCard<br/>shared: words and weekdays"]
     Kpi --> Count["CountUp<br/>client: GSAP number"]
     Kpi --> Spark["Sparkline<br/>shared: plain SVG"]
-    Trend --> Line["LineChart<br/>client: hover and keys"]
+    Rhythm --> Rules["rhythm()<br/>src/lib/rhythm.ts"]
+    Rhythm --> Beats["BeatStrip<br/>client: hover and keys"]
+    Layout --> Palette["CommandPalette<br/>client: Ctrl+K"]
 ```
 
 "Shared" means the file has no `"use client"` and no server code, so it can be drawn from both sides.
@@ -392,6 +395,8 @@ There is no global store, because after this table nothing is left to put in one
 **A server component inside a client component?** Yes. `Reveal` is a client component, but it only receives `children`. The server has already drawn them. So we can animate a server page without turning the page into browser code.
 
 **How the date range works.** You click "7D". `RangePicker` changes the URL to `?range=7d`. Next.js asks the server for the page again. `resolveRange` in `src/lib/date-range.ts` turns "7d" into exact start and end moments *in the workspace's timezone*, and also finds the seven days before that. The queries use both. No component holds the numbers in state, so they cannot go out of date.
+
+**How the rhythm works.** The overview draws every day as a beat, and every Monday starts a new measure, like sheet music. `rhythm()` in `src/lib/rhythm.ts` turns the same daily numbers into a tempo and an average week, and `insights()` turns those into sentences. Three rules keep it honest: today is never part of an average because it is not over, weekdays are compared only after two full weeks, and when the numbers say nothing the card says nothing. `tests/rhythm.test.ts` checks all three.
 
 ---
 
@@ -622,7 +627,7 @@ return { scope: { workspaceId, timezone }, range: resolveRange(rangeParams(param
 `src/components/dashboard/kpi-card.tsx`:
 
 ```tsx
-type KpiCardProps = { label: string; value: number; money: boolean; delta: Delta; trend: number[] };
+type KpiCardProps = { label: string; value: number; money: boolean; delta: Delta; hint: string; trend: number[] };
 ```
 
 The card does not know what a workspace, a range or a query is. You could use it in a different app.
@@ -693,7 +698,7 @@ In production mode Better Auth also limits how fast you can try. If you create s
 
 ### Animation
 
-All GSAP code is in `src/components/motion`. From `reveal.tsx`:
+The shared GSAP pieces are in `src/components/motion`. A few components, such as the charts and the swinging logo on the sign-in screen, add their own small animation with the same helpers. From `reveal.tsx`:
 
 ```tsx
 useGSAP(() => {
@@ -733,7 +738,7 @@ The order matters. Each step stands on the one before.
 | Avatars are small images inside the database | No file storage to set up | Not right for big files. Then use object storage |
 | Invitations are links you copy | Honest without an email service | One more manual step |
 
-**A real problem that came up.** Loading sample data took 39 seconds, because Prisma sent 70,000 rows as separate values. Sending the two big tables as one JSON value (`src/server/sample-data.ts`) brought it down to about 13. The lesson: write the simple version, measure, and then improve only the slow part.
+**A real problem that came up.** Loading sample data took 39 seconds, because Prisma sent 70,000 rows as separate values. Sending the two big tables as one JSON value (`src/server/sample-data.ts`) brought it down to about 13. The lesson: write the simple version, measure, and then improve only the slow part. On a very busy computer it can still take more than a minute, so the transaction has a limit of three minutes and the screen says what is happening.
 
 ---
 

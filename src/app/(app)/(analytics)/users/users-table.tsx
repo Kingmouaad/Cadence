@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { PlanBadge, StatusDot } from "@/components/ui/badges";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { FormError } from "@/components/ui/field";
+import { FormError, INPUT } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { Table, Td, Th, Tr } from "@/components/ui/table";
 import { type CustomerQuery, customerQueryString, DEFAULT_CUSTOMER_QUERY, nextSort, type SortKey } from "@/lib/customer-query";
@@ -70,8 +70,15 @@ export function UsersTable({ rows, query, total, pages, pageSize, canExport }: U
           <>
             <UserSearch value={query.q} onSearch={(q) => update({ q })} />
             <UserFilter plan={query.plan} status={query.status} onChange={update} />
+            {/* Phones have no column headers, so sorting gets its own control there. */}
+            <select
+              aria-label="Sort by" value={`${query.sort} ${query.dir}`} className={`${INPUT} w-auto! flex-1 py-2 sm:hidden`}
+              onChange={(event) => { const [sort, dir] = event.target.value.split(" "); update({ sort: sort as SortKey, dir: dir as CustomerQuery["dir"] }); }}
+            >
+              {COLUMNS.map(({ key, label }) => (["asc", "desc"] as const).map((dir) => <option key={key + dir} value={`${key} ${dir}`}>{label} {dir === "asc" ? "↑" : "↓"}</option>))}
+            </select>
             {canExport && (
-              <Button variant="primary" className="ml-auto" disabled={exporting || total === 0} onClick={() => exportRows([])}>
+              <Button variant="primary" className="ml-auto max-sm:w-full" disabled={exporting || total === 0} onClick={() => exportRows([])}>
                 <Icon name="download" size={15} />{exporting ? "Exporting…" : "Export CSV"}
               </Button>
             )}
@@ -84,7 +91,7 @@ export function UsersTable({ rows, query, total, pages, pageSize, canExport }: U
         <NoUsers onClear={() => update(DEFAULT_CUSTOMER_QUERY)} />
       ) : (
         <div aria-busy={loading} className={`transition-opacity ${loading ? "opacity-60" : ""}`}>
-          <Table label="Users" minWidth={820}>
+          <Table label="Users" minWidth={720}>
             <thead>
               <tr>
                 {canExport && <Th className="w-11 pr-0! pl-[18px]!"><input type="checkbox" className="checkbox" aria-label="Select everyone on this page" checked={allTicked} onChange={() => setTicked(pageIds, !allTicked)} /></Th>}
@@ -106,14 +113,14 @@ export function UsersTable({ rows, query, total, pages, pageSize, canExport }: U
                 // The name is a real link for keyboards. Clicking anywhere else on the row is a mouse shortcut.
                 <Tr key={row.id} onClick={() => router.push(`/users/${row.id}`)} className={`cursor-pointer ${selected.has(row.id) ? "bg-accent-soft" : ""}`}>
                   {canExport && (
-                    <Td className="w-11 pr-0! pl-[18px]!" onClick={(event) => event.stopPropagation()}>
+                    <Td data-tick className="w-11 sm:pr-0! sm:pl-[18px]!" onClick={(event) => event.stopPropagation()}>
                       <input type="checkbox" className="checkbox" aria-label={`Select ${row.name}`} checked={selected.has(row.id)} onChange={(event) => setTicked([row.id], event.target.checked)} />
                     </Td>
                   )}
                   <Td><Link href={`/users/${row.id}`} onClick={(event) => event.stopPropagation()} className="flex items-center gap-[11px] font-medium"><Avatar name={row.name} />{row.name}</Link></Td>
-                  <Td muted>{row.email}</Td>
+                  <Td muted className="max-sm:basis-full">{row.email}</Td>
                   <Td><PlanBadge plan={row.plan} /></Td>
-                  <Td muted>{row.signedUp}</Td>
+                  <Td muted label="Joined">{row.signedUp}</Td>
                   <Td><StatusDot status={row.status} /></Td>
                 </Tr>
               ))}

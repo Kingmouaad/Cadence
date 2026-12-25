@@ -46,6 +46,8 @@
   --down-soft: color-mix(in oklab, var(--down), transparent 86%);
   --amber-soft: color-mix(in oklab, var(--amber), transparent 86%);
   --track: rgba(255, 255, 255, .06);
+  /* The amber weight of the metronome in the logo: used only for "the strongest beat". */
+  --beat: #ffc857; --weekend: #67589f;
   --shadow-lg: 0 2px 4px rgba(0, 0, 0, .5), 0 22px 50px -18px rgba(0, 0, 0, .8);
   --shadow-accent-value: 0 6px 20px -8px color-mix(in oklab, var(--accent), transparent 30%);
 }
@@ -58,6 +60,7 @@
   --accent-2: color-mix(in oklab, var(--accent), black 12%);
   --up: #0e7f40; --down: #cf3339; --amber: #945900;
   --track: rgba(17, 17, 26, .06);
+  --beat: #c97a00; --weekend: #b3a3f7;
   --shadow-lg: 0 2px 5px rgba(17, 17, 26, .07), 0 22px 46px -20px rgba(17, 17, 26, .26);
 }
 
@@ -98,6 +101,33 @@
   border-radius: 16px;
   background: linear-gradient(90deg, var(--card-2) 25%, var(--border) 37%, var(--card-2) 63%) 0 0 / 400% 100%;
   animation: shimmer 1.4s linear infinite;
+}
+
+/* Phones: a table row becomes a small card, so nothing hides behind a sideways scroll.
+   Not in a layer, so it wins over the utilities on the cells. */
+@media (width < 40rem) {
+  .stack :is(tbody, tr, td) { display: block; }
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .stack tr:last-child { border-bottom: 0; }
+  .stack td { display: flex; align-items: center; width: auto; min-width: 0; padding: 0; border: 0; white-space: normal; overflow-wrap: anywhere; }
+  .stack td:first-child { flex: 1 0 100%; }
+  .stack td[data-tick] { flex: none; }
+  .stack td[data-tick] + td { flex: 1 0 70%; }
+  .stack td[data-label]::before { content: attr(data-label); margin-right: 6px; font-size: 12px; color: var(--text-3); }
+  .stack td:empty { display: none; }
+}
+
+/* Fingers need about 44px. Mouse sizes stay as designed.
+   In the base layer, so a component can still ask for more width. */
+@layer base {
+  @media (width < 40rem) or (pointer: coarse) {
+    button, select, input:not([type="checkbox"], [type="file"]), .tap { min-height: 44px; min-width: 44px; }
+    /* 16px text stops iOS from zooming into the field. */
+    input, select { font-size: 16px !important; }
+    input[type="checkbox"] { position: relative; }
+    input[type="checkbox"]::after { content: ""; position: absolute; inset: -14px; }
+  }
 }
 
 /* Content waiting for its GSAP entrance is hidden by CSS, so it never flashes before the script starts.

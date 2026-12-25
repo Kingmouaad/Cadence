@@ -1,5 +1,5 @@
 import "server-only";
-import { rangeParams, resolveRange } from "@/lib/date-range";
+import { dayIn, rangeParams, resolveRange } from "@/lib/date-range";
 import { requireWorkspace } from "./context";
 
 export type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -8,5 +8,5 @@ export type SearchParams = Promise<Record<string, string | string[] | undefined>
 export async function pageRange(searchParams: SearchParams) {
   const [{ workspaceId, timezone }, params] = await Promise.all([requireWorkspace(), searchParams]);
   const now = new Date();
-  return { scope: { workspaceId, timezone }, range: resolveRange(rangeParams(params), timezone, now), now };
+  return { scope: { workspaceId, timezone }, range: resolveRange(rangeParams(params), timezone, now), now, today: dayIn(timezone, now) };
 }

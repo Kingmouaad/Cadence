@@ -6,7 +6,13 @@ export type Delta = { text: string; up: boolean } | null;
 export function percentDelta(current: number, previous: number): Delta {
   if (previous === 0) return null;
   const change = ((current - previous) / previous) * 100;
-  return { text: `${Math.abs(change).toFixed(1)}%`, up: change >= 0 };
+  // Against an almost empty period the exact number says nothing.
+  return { text: change > 999 ? ">999%" : `${Math.abs(change).toFixed(1)}%`, up: change >= 0 };
+}
+
+/** Plain difference, for counts so small that a percentage would shout: 11 against 1 is "10", not "1000%". */
+export function countDelta(current: number, previous: number): Delta {
+  return { text: String(Math.abs(current - previous)), up: current >= previous };
 }
 
 /** Change between two percentages, in percentage points. */

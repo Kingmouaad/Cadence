@@ -45,7 +45,7 @@ it("accepts only real calendar days", () => {
 
 it("draws quiet days as zero", () => {
   expect(fillDays("2026-01-31", 3, [{ day: "2026-02-01", value: 4 }])).toEqual([
-    { label: "Jan 31", value: 0 }, { label: "Feb 1", value: 4 }, { label: "Feb 2", value: 0 },
+    { day: "2026-01-31", label: "Jan 31", value: 0 }, { day: "2026-02-01", label: "Feb 1", value: 4 }, { day: "2026-02-02", label: "Feb 2", value: 0 },
   ]);
 });
 

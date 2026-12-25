@@ -16,6 +16,8 @@ export function formatMoneyExact(cents: number): string {
 export function formatMoneyCompact(cents: number): string {
   return (cents / 100).toLocaleString("en-US", {
     style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2,
+    // Said out loud, because Node and browsers have different defaults, and server and browser must print the same text.
+    minimumFractionDigits: 0,
   });
 }
 

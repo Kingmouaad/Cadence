@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import type { Device } from "@/generated/prisma/enums";
 import { addDays, dayIn, type DateRange, fillDays, shortDay, spreadInstants, startOfDay } from "@/lib/date-range";
-import { type Delta, percentDelta, percentOf } from "@/lib/metrics";
+import { countDelta, type Delta, percentDelta, percentOf } from "@/lib/metrics";
 import { db } from "./db";
 import { mrrAt } from "./revenue";
 
@@ -18,6 +18,7 @@ const localDay = (column: Prisma.Sql, timezone: string) =>
   Prisma.sql`to_char(${column} AT TIME ZONE ${timezone}, 'YYYY-MM-DD')`;
 
 const SPARK_POINTS = 13;
+const PREVIOUS = "vs previous period";
 
 function signupsPerDay({ workspaceId, timezone }: Scope, start: Date, end: Date) {
   return db.$queryRaw<DayRow[]>`
@@ -55,7 +56,7 @@ function topPages({ workspaceId }: Scope, { start, end }: DateRange) {
     GROUP BY p.path ORDER BY visitors DESC, p.path LIMIT 6`;
 }
 
-export type Kpi = { label: string; value: number; money: boolean; delta: Delta; trend: number[] };
+export type Kpi = { label: string; value: number; money: boolean; delta: Delta; hint: string; trend: number[] };
 
 export async function getOverview(scope: Scope, range: DateRange, now: Date) {
   const { workspaceId, timezone } = scope;
@@ -66,6 +67,9 @@ export async function getOverview(scope: Scope, range: DateRange, now: Date) {
   const tomorrow = startOfDay(timezone, addDays(today, 1));
   const lastDays = (day: string) => addDays(day, 1 - SPARK_POINTS);
 
+  // Today is not over, so it is compared with yesterday up to the same hour.
+  const thisTimeYesterday = new Date(now.getTime() - 86_400_000);
+
   const [signups, before, previousSignups, mrr, active, activeDaily, todayCount, yesterdayCount, recentSignups, pages] =
     await Promise.all([
       signupsPerDay(scope, start, end),
@@ -75,7 +79,7 @@ export async function getOverview(scope: Scope, range: DateRange, now: Date) {
       activeCustomers(scope, range),
       activePerDay(scope, startOfDay(timezone, lastDays(to)), end),
       countCustomers(scope, todayStart, tomorrow),
-      countCustomers(scope, yesterdayStart, todayStart),
+      countCustomers(scope, yesterdayStart, thisTimeYesterday),
       signupsPerDay(scope, startOfDay(timezone, lastDays(today)), tomorrow),
       topPages(scope, range),
     ]);
@@ -86,13 +90,16 @@ export async function getOverview(scope: Scope, range: DateRange, now: Date) {
   const mrrValues = mrr.map((point) => point.cents);
   const latestMrr = mrrValues[mrrValues.length - 1];
 
+  // The unfinished day would always look like a sudden drop.
+  const activeTrend = fillDays(lastDays(to), SPARK_POINTS, activeDaily).filter((d) => d.day < today).map((d) => d.value);
+
   const kpis: Kpi[] = [
-    { label: "Total users", value: before + signupTotal, money: false, delta: percentDelta(before + signupTotal, before), trend: totals },
-    { label: "MRR", value: latestMrr, money: true, delta: percentDelta(latestMrr, mrrValues[0]), trend: mrrValues },
-    { label: "New signups today", value: todayCount, money: false, delta: percentDelta(todayCount, yesterdayCount), trend: fillDays(lastDays(today), SPARK_POINTS, recentSignups).map((d) => d.value) },
-    { label: "Active users", value: active.current, money: false, delta: percentDelta(active.current, active.previous), trend: fillDays(lastDays(to), SPARK_POINTS, activeDaily).map((d) => d.value) },
+    { label: "Total users", value: before + signupTotal, money: false, delta: percentDelta(before + signupTotal, before), hint: PREVIOUS, trend: totals },
+    { label: "MRR", value: latestMrr, money: true, delta: percentDelta(latestMrr, mrrValues[0]), hint: PREVIOUS, trend: mrrValues },
+    { label: "New signups today", value: todayCount, money: false, delta: countDelta(todayCount, yesterdayCount), hint: "vs this time yesterday", trend: fillDays(lastDays(today), SPARK_POINTS, recentSignups).map((d) => d.value) },
+    { label: "Active users", value: active.current, money: false, delta: percentDelta(active.current, active.previous), hint: PREVIOUS, trend: activeTrend },
   ];
-  return { kpis, signups: { series, total: signupTotal, delta: percentDelta(signupTotal, previousSignups) }, topPages: pages };
+  return { kpis, signups: { series, total: signupTotal, previous: previousSignups, delta: percentDelta(signupTotal, previousSignups) }, topPages: pages };
 }
 
 // ───────────── Analytics screen ─────────────

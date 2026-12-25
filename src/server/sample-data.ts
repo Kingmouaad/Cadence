@@ -4,6 +4,8 @@ import { db } from "./db";
 import { UserError } from "./errors";
 
 const BATCH = 2000;
+/** Normally a few seconds, but a busy laptop has needed more than a minute for the 80,000 rows. */
+const TIMEOUT_MS = 180_000;
 
 /** Postgres accepts a limited number of parameters per statement, so big inserts go in batches. */
 async function inBatches<T>(rows: T[], insert: (batch: T[]) => Promise<unknown>): Promise<void> {
@@ -32,7 +34,7 @@ export async function loadSampleData(workspaceId: string, timezone: string, now:
     await tx.$executeRaw`INSERT INTO "Visit" SELECT * FROM jsonb_populate_recordset(NULL::"Visit", ${visits}::jsonb)`;
     await tx.$executeRaw`INSERT INTO "PageView" SELECT * FROM jsonb_populate_recordset(NULL::"PageView", ${pageViews}::jsonb)`;
     await tx.notification.createMany({ data: scoped(data.notifications) });
-  }, { timeout: 60_000 });
+  }, { timeout: TIMEOUT_MS });
 }
 
 /** Removes generated data only. Workspaces with real data have isSampleData = false and are left alone. */
@@ -47,5 +49,5 @@ export async function clearSampleData(workspaceId: string): Promise<void> {
     await tx.visit.deleteMany({ where });
     await tx.customer.deleteMany({ where });
     await tx.notification.deleteMany({ where });
-  }, { timeout: 60_000 });
+  }, { timeout: TIMEOUT_MS });
 }

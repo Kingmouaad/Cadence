@@ -26,7 +26,7 @@ export function UserSearch({ value, onSearch }: { value: string; onSearch: (text
   }
 
   return (
-    <div className="relative min-w-[170px] flex-[0_1_268px]">
+    <div className="relative min-w-[170px] flex-[1_1_100%] sm:flex-[0_1_268px]">
       <Icon name="search" size={15} className="pointer-events-none absolute top-1/2 left-[11px] -translate-y-1/2 text-fg-3" />
       <input type="search" aria-label="Search name or email" placeholder="Search name or email" maxLength={100} value={text} onChange={(event) => onChange(event.target.value)} className={`${INPUT} py-2 pl-[33px] text-[13px]`} />
     </div>

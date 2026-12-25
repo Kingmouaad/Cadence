@@ -23,9 +23,9 @@ export function NotificationsMenu({ items, hasUnread }: { items: Item[]; hasUnre
     <Popover
       open={open} onOpenChange={onOpenChange}
       label={hasUnread ? "Notifications, new items" : "Notifications"}
-      buttonClassName="relative flex size-[34px] items-center justify-center rounded-[9px] text-fg-2 transition-colors hover:bg-card-2 hover:text-fg"
+      buttonClassName="flex size-[34px] items-center justify-center rounded-[9px] text-fg-2 transition-colors hover:bg-card-2 hover:text-fg"
       panelClassName="-right-12 w-[300px] overflow-hidden sm:right-0"
-      button={<><Icon name="bell" size={17} />{hasUnread && <span className="absolute top-[7px] right-2 size-[7px] rounded-full bg-accent" />}</>}
+      button={<span className="relative"><Icon name="bell" size={17} />{hasUnread && <span className="absolute -top-0.5 -right-0.5 size-[7px] rounded-full bg-accent" />}</span>}
     >
       <p className="border-b border-line px-3.5 py-3 text-[13px] font-semibold">Notifications</p>
       {items.length === 0 && <p className="px-3.5 py-6 text-center text-[13px] text-fg-3">You are all caught up.</p>}

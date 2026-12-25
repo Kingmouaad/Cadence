@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AccountMenu } from "@/components/shell/account-menu";
 import { AppShell } from "@/components/shell/app-shell";
+import { CommandPalette } from "@/components/shell/command-palette";
 import { NotificationsMenu } from "@/components/shell/notifications-menu";
 import { RangePicker } from "@/components/shell/range-picker";
 import { ThemeToggle } from "@/components/shell/theme-toggle";
@@ -18,6 +19,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     <AppShell
       topbar={
         <>
+          <CommandPalette />
           <div className="flex-1" />
           <div className="order-last flex w-full justify-center pb-2 empty:hidden sm:order-none sm:w-auto sm:pb-0">
             <RangePicker today={dayIn(timezone, now)} />

@@ -84,11 +84,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
   return (
     <>
       <PageHeader title="Settings" subtitle="Configure your workspace" />
-      <nav aria-label="Settings sections" className="scroll-x mb-5 flex gap-0.5 border-b border-line">
+      <nav aria-label="Settings sections" className="scroll-x mb-5 flex gap-0.5 max-sm:flex-wrap border-b border-line">
         {keys.map((key) => (
           <Link
             key={key} href={`/settings?tab=${key}`} scroll={false} aria-current={key === current ? "page" : undefined}
-            className={`px-3.5 py-2.5 text-[13px] whitespace-nowrap transition-colors -outline-offset-2 ${key === current ? "font-semibold text-fg shadow-[inset_0_-2px_0_var(--accent)]" : "font-medium text-fg-2 hover:text-fg"}`}
+            className={`tap px-3.5 py-2.5 text-[13px] max-sm:py-3 whitespace-nowrap transition-colors -outline-offset-2 ${key === current ? "font-semibold text-fg shadow-[inset_0_-2px_0_var(--accent)]" : "font-medium text-fg-2 hover:text-fg"}`}
           >{TABS[key].label}</Link>
         ))}
       </nav>

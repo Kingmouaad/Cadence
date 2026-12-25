@@ -40,12 +40,12 @@ export default async function RevenuePage({ searchParams }: { searchParams: Sear
     <>
       <PageHeader title="Revenue" subtitle="MRR, churn, and recent transactions" />
       <Reveal className="flex flex-col gap-4">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {cards.map((card) => (
             <Card key={card.label} className="px-[18px] pt-[18px] pb-4 transition hover:border-line-strong hover:shadow-panel">
               <h2 className="text-[11px] font-semibold tracking-[.07em] text-fg-3 uppercase">{card.label}</h2>
-              <p className="mt-3 text-[27px] leading-none font-semibold tracking-[-.02em]">{card.value}</p>
-              <p className="mt-3 flex items-center gap-2 text-xs text-fg-3"><DeltaPill delta={card.delta} lowerIsBetter={card.lowerIsBetter} />{card.hint}</p>
+              <p className="mt-3 text-[24px] sm:text-[27px] leading-none font-semibold tracking-[-.02em]">{card.value}</p>
+              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-3"><DeltaPill delta={card.delta} lowerIsBetter={card.lowerIsBetter} />{card.hint}</p>
             </Card>
           ))}
         </div>

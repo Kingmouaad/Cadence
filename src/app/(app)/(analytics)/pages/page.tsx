@@ -21,17 +21,17 @@ export default async function PagesPage({ searchParams }: { searchParams: Search
       <Reveal>
         <Card className="">
           <CardBar><CardTitle title="All pages" /><span className="text-[12.5px] text-fg-3">{range.label}</span></CardBar>
-          <Table label="All pages" minWidth={780}>
+          <Table label="All pages" minWidth={680}>
             <thead><tr><Th>Page</Th><Th>Trend</Th><Th>Views</Th><Th>Unique</Th><Th>Avg. time</Th><Th>Bounce</Th></tr></thead>
             <tbody>
               {pages.map((page) => (
                 <Tr key={page.path}>
                   <Td><span className="font-medium">{page.path}</span></Td>
-                  <Td><Sparkline values={page.trend} width={90} height={24} /></Td>
-                  <Td>{formatInt(page.views)}</Td>
-                  <Td muted>{formatInt(page.visitors)}</Td>
-                  <Td muted>{formatClock(page.averageSec)}</Td>
-                  <Td><span className={page.bounce >= HIGH_BOUNCE ? "font-semibold text-down" : "text-fg-2"}>{page.bounce}%</span></Td>
+                  <Td label="Trend"><Sparkline values={page.trend} width={90} height={24} /></Td>
+                  <Td label="Views">{formatInt(page.views)}</Td>
+                  <Td muted label="Unique">{formatInt(page.visitors)}</Td>
+                  <Td muted label="Avg. time">{formatClock(page.averageSec)}</Td>
+                  <Td label="Bounce"><span className={page.bounce >= HIGH_BOUNCE ? "font-semibold text-down" : "text-fg-2"}>{page.bounce}%</span></Td>
                 </Tr>
               ))}
               {pages.length === 0 && <tr><Td colSpan={6} muted className="py-10 text-center">No page views in this period.</Td></tr>}

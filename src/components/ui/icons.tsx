@@ -20,6 +20,8 @@ const PATHS = {
   search: "M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16M21 21l-4.3-4.3",
   filter: "M22 3H2l8 9.46V19l4 2v-8.54L22 3z",
   check: "M20 6L9 17l-5-5",
+  calendar: "M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18",
+  plus: "M12 5v14M5 12h14",
   download: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
 } as const;
 
@@ -33,14 +35,20 @@ export function Icon({ name, size = 18, className }: { name: IconName; size?: nu
   );
 }
 
-export function Logo() {
+/**
+ * The mark: a C with a metronome arm swinging out of its mouth, and the two beats it has just passed.
+ * Same drawing as src/app/icon.svg. `data-arm` lets the sign-in screen swing it.
+ */
+export function Logo({ size = 30 }: { size?: number }) {
   return (
-    <span className="flex size-[30px] shrink-0 items-center justify-center rounded-[9px] bg-linear-150 from-accent to-accent-2 shadow-accent">
-      <svg width="15" height="15" viewBox="0 0 16 16" fill="#fff" aria-hidden>
-        <rect x="1" y="8.5" width="3.3" height="6.5" rx="1.3" opacity=".85" />
-        <rect x="6.35" y="4.5" width="3.3" height="10.5" rx="1.3" />
-        <rect x="11.7" y="1" width="3.3" height="14" rx="1.3" opacity=".7" />
-      </svg>
-    </span>
+    <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden className="shrink-0 rounded-[23%] bg-linear-135 from-[#8e72ff] via-[#6b48f0] to-[#3f1fc4] shadow-accent">
+      <path d="M260.3 127.4A146 146 0 1 0 355 361.9" fill="none" stroke="#fff" strokeWidth="56" strokeLinecap="round" />
+      <circle cx="429.5" cy="258.7" r="19" fill="#fff" opacity=".3" />
+      <circle cx="412.2" cy="191.7" r="28" fill="#fff" opacity=".55" />
+      <g data-arm>
+        <path d="M240 272 357 122.3" stroke="#fff" strokeWidth="32" strokeLinecap="round" />
+        <circle cx="357" cy="122.3" r="43" fill="#ffc857" />
+      </g>
+    </svg>
   );
 }

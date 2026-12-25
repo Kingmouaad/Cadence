@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { areaChart, tickIndexes } from "@/lib/chart";
 import { csvCell, toCsv } from "@/lib/csv";
 import { customerQuerySchema, customerQueryString, nextSort, pageTokens } from "@/lib/customer-query";
-import { lifetimeValueCents, percentDelta, shares } from "@/lib/metrics";
+import { formatMoneyCompact } from "@/lib/format";
+import { countDelta, lifetimeValueCents, percentDelta, shares } from "@/lib/metrics";
 import { can } from "@/lib/permissions";
 import { avatarSchema, safeNextPath } from "@/lib/validation";
 import { generateSampleData } from "@/lib/sample-data";
@@ -38,6 +39,14 @@ describe("metrics", () => {
     expect(percentDelta(110, 100)).toEqual({ text: "10.0%", up: true });
     expect(percentDelta(90, 100)).toEqual({ text: "10.0%", up: false });
     expect(percentDelta(5, 0)).toBeNull();
+    expect(percentDelta(5000, 1)).toEqual({ text: ">999%", up: true });
+  });
+  it("prints short money the same way in Node and in browsers", () => {
+    expect([2000000, 67613000].map(formatMoneyCompact)).toEqual(["$20K", "$676.13K"]);
+  });
+  it("compares small counts by difference", () => {
+    expect(countDelta(11, 1)).toEqual({ text: "10", up: true });
+    expect(countDelta(0, 3)).toEqual({ text: "3", up: false });
   });
   it("makes shares add up to 100", () => {
     expect(shares([1, 1, 1])).toEqual([34, 33, 33]);
@@ -97,4 +106,4 @@ it("generates the same sample data every time, never in the future", () => {
   const data = generateSampleData(now, "UTC");
   expect(strip()).toEqual(strip());
   expect([...data.visits.map((v) => v.startedAt), ...data.pageViews.map((p) => p.viewedAt), ...data.activities.map((a) => a.createdAt)].every((d) => d <= now)).toBe(true);
-});
+}, 30_000); // Three full sets of made-up traffic: slow when the computer is busy.
